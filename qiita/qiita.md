@@ -14,6 +14,11 @@ WebLogic Server 26.1.0 で、**NoSQL System Resource**（以下、NoSQL リソ�
 
 サンプルはオンプレミスの Oracle NoSQL（コンテナ版）を前提にしていますが、この記事では **OCI NoSQL Database Cloud Service にインスタンス・プリンシパルで接続**します。
 
+ソースコードは、GitHubにあります。
+
+https://github.com/tkote/jakarta-data-nosql-wls26
+
+
 ## 2. Jakarta Data & Jakarta NoSQL を用いることのメリット
 
 **Jakarta Data** は、Jakarta EE 11 で加わったデータアクセスの仕様です。リポジトリのインタフェースを書くだけで、基本的な CRUD や検索の実装が手に入ります。
@@ -43,7 +48,7 @@ WebLogic Server 26.1.0 は Jakarta EE 11 に対応したアプリケーション
 - **管理ツール**: WLST、REST 管理 API、Remote Console（Edit Tree → Services → NoSQL System Resources）で構成できます。
 - **監視**: 実行時の MBean（`NoSQLSystemResourceRuntime`）で、状態、接続の作成に成功・失敗した回数、最後のエラーメッセージなどが見られます。
 
-Oracle NoSQL のプロバイダーは、接続先の種類を `jnosql.oracle.nosql.deployment` プロパティで選びます。同梱の jar で確認したところ、次の7つの値がありました。
+Oracle NoSQL のプロバイダーは、接続先の種類を `jnosql.oracle.nosql.deployment` プロパティで選びます。
 
 | 値 | 認証方法 |
 |---|---|
@@ -55,7 +60,7 @@ Oracle NoSQL のプロバイダーは、接続先の種類を `jnosql.oracle.nos
 | `CLOUD_SECURITY_TOKEN` | セッション・トークン |
 | `CLOUD_OKE_WORKLOAD_IDENTITY` | OKE のワークロード・アイデンティティ |
 
-クラウド向けの値がそろっていて、OCI NoSQL Database Cloud Service にも接続できます。WebLogic Server の NoSQL リソースから Cloud Service に接続する構成は、Oracle がサポートしています（Oracle の開発チームに確認しました）。今回はこのうち `CLOUD_INSTANCE_PRINCIPAL` を使いました。
+見ての通り OCI NoSQL Database Cloud Service もサポートしています。今回はこのうち `CLOUD_INSTANCE_PRINCIPAL` を使いました。
 
 ## 4. WebLogic Server のインストール
 
@@ -72,12 +77,8 @@ WebLogic Server のイメージは Oracle Container Registry から取得しま�
 podman でログインします。パスワードを聞かれたら Secret Key を入力します。
 
 ```sh
-podman login container-registry-sydney.oracle.com
+podman login container-registry.oracle.com
 ```
-
-:::note warn
-ログインしたレジストリと、`podman run` で指定するイメージのレジストリ（ホスト名）はそろえてください。後の `start.sh` で `container-registry.oracle.com` のイメージを使う場合は、`podman login container-registry.oracle.com` も必要です。シドニーのミラーを使う場合は、イメージ名のホスト名も `container-registry-sydney.oracle.com` にします。
-:::
 
 ### 4.2 domain.properties を作って起動する
 
@@ -175,15 +176,13 @@ oci nosql table get --auth instance_principal --region ap-tokyo-1 \
   --compartment-id <コンパートメントの OCID> --table-name-or-id person_catalog
 ```
 
-Compute インスタンスは別のリージョンにあっても構いません（今回は us-ashburn-1 のインスタンスから ap-tokyo-1 にテーブルを作りました）。
-
 :::note warn
 プロビジョニングの容量で作ったテーブルは、置いておくだけで課金されます。試し終わったら `oci nosql table delete` で削除してください。
 :::
 
 ## 6. WebLogic Server の NoSQL リソースを構成する
 
-サンプルには WLST のスクリプト（`configure-nosql.py`）が付いていますが、今回は同じ構成を **REST 管理 API** で行う Python のスクリプト `nosql_resource.py`（requests を使用）を作りました。同じ処理を curl + jq で書いた `nosql_resource.sh` もあります。
+サンプルには WLST のスクリプト（`configure-nosql.py`）が付いていますが、今回は同じ構成を **REST 管理 API** で行う Python のスクリプト `nosql_resource.py`（requests を使用）を作りました。
 
 ### 6.1 REST API での構成の流れ
 
@@ -210,9 +209,9 @@ Compute インスタンスは別のリージョンにあっても構いません
 
 パスワードなどは、`value` の代わりに `encryptedValue` で送ると暗号化して保存されます。
 
-### 6.2 REST API でハマったところ
+### 6.2 REST API のハマりどころ
 
-実際に試すと、ドキュメントからは分からない動きがいくつかありました。
+実際に試すと、ドキュメントからは分からない動きがいくつかあったので注意です。
 
 - **パスは `noSQLSystemResources`（先頭が小文字）**: `NoSQLSystemResources` だと 404 になります。
 - **作成時は `name` だけだと失敗する**: 「wrong number of arguments: 0 expected: 2」になります。`descriptorFileName` も一緒に送ります。
@@ -222,7 +221,7 @@ Compute インスタンスは別のリージョンにあっても構いません
 
 ### 6.3 nosql_resource.py の要所
 
-環境ごとに違う値（接続先、リソース名、プロパティの値）は `.env` に切り出しました。
+環境ごとに違う値（接続先、リソース名、プロパティの値）は `.env` に切り出しています。
 
 ```sh:.env（抜粋）
 WLS_ADMIN_URL=https://localhost:9002
@@ -284,7 +283,7 @@ def create(rest, args):
         raise
 ```
 
-使い方です。
+使い方はこちら。
 
 ```sh
 python3 nosql_resource.py create    # .env の内容で作成
@@ -295,7 +294,7 @@ python3 nosql_resource.py delete    # 削除
 python3 nosql_resource.py create --replace -p jnosql.oracle.nosql.host=us-ashburn-1
 ```
 
-作成すると、ドメインの `config/nosql/personNoSqlResource-nosql.xml` に次の記述子ができます（`config.xml` には、リソース名・ターゲット・このファイルの場所だけが書かれます）。
+リソースを作成すると、ドメインの `config/nosql/personNoSqlResource-nosql.xml` に次の記述子ができます（`config.xml` には、リソース名・ターゲット・このファイルの場所だけが書かれます）。
 
 ```xml:config/nosql/personNoSqlResource-nosql.xml（抜粋）
 <nosql-resource xmlns="http://xmlns.oracle.com/weblogic/nosql-resource" ...>
@@ -318,7 +317,7 @@ WebLogic Server がコンテナで動いていても、コンテナの中から 
 
 ## 7. ソースを準備する
 
-サンプル（`samples/server/examples/src/examples/javaee11/data-nosql`）の Java ソースと記述子をそのまま使い、Maven でビルドできるプロジェクトにしました。説明用の HTML や WLST のスクリプトは含めていません。
+サンプル（`samples/server/examples/src/examples/javaee11/data-nosql`）の Java ソースと記述子をそのまま使い、Maven でビルドできるプロジェクトにしています。
 
 ```
 data-nosql/
@@ -361,7 +360,7 @@ public class Person {
 }
 ```
 
-依存ライブラリは、ソースが実際に使っている API だけにしました。
+依存ライブラリは、ソースが実際に使っている API に関連するものです。
 
 ```xml:pom.xml（抜粋）
 <dependency>
@@ -425,7 +424,7 @@ mvn clean package    # → target/data-nosql.war
 
 ### 8.3 REST API でデプロイ
 
-WAR を multipart でアップロードしてデプロイします。デプロイは編集セッション（startEdit / activate）なしでできました。
+WAR を multipart でアップロードしてデプロイします。
 
 ```sh
 # WebLogic の REST 管理 API のベース URL（管理ポート 9002）
@@ -557,6 +556,8 @@ NoSQL リソースは次の場所にあります。
 - **Monitoring Tree**: 実行時の状態を確認できます。
 
 <!-- TODO: スクリーンショットを貼る（Edit Tree の一覧／設定画面／Monitoring Tree） -->
+![image.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/544382/aff34ae5-d312-4d4a-86ef-ee72358c2853.png)
+
 
 Monitoring Tree で見える内容は、実行時の MBean（`NoSQLSystemResourceRuntime`）の値です。REST で取ると次のようになっていました（`MGMT_URL` は 8.3 で設定した REST 管理 API のベース URL です）。
 
@@ -631,7 +632,7 @@ Jakarta Data では、これがリポジトリの1行（`List<Person> findByCity
 | データベースの乗り換え | プロバイダーとプロパティを変えれば、ほかの NoSQL データベースにも移しやすい | Oracle NoSQL の API に依存する |
 | アプリケーションの依存関係 | サーバーが提供するので WAR に入れなくてよい | `nosqldriver` などを自分でパッケージする |
 
-### 見解
+### どう使い分ける？
 
 - **普通の CRUD と簡単な検索が中心なら、Jakarta Data が楽です。** 今回のサンプル程度なら、データアクセスのコードはほぼゼロで、接続先や認証方式（今回はインスタンス・プリンシパル）もアプリケーションの外で切り替えられます。WebLogic Server の運用に慣れた人なら、JDBC データソースと同じ感覚で扱えるのも利点です。
 - **一方で、テーブルは JNoSQL の都合で決まります。** データは `content` の JSON に入るので、ほかのアプリケーションや SQL から直接使うときは `p.content.city` のように書く必要があります。検索が多い項目には、自分で JSON の索引（例: `CREATE INDEX idx_city ON person_catalog (content.city AS STRING)`）を作ることも考えたほうがよいでしょう。
