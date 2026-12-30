@@ -552,41 +552,11 @@ ssh -L 9002:localhost:9002 opc@<Compute のパブリック IP>
 
 NoSQL リソースは次の場所にあります。
 
-- **Edit Tree → Services → NoSQL System Resources**: REST で作った `personNoSqlResource` が一覧に出ます。選ぶと、プロバイダー名（`oracle-nosql`）、データベースの種類（`DOCUMENT`）、JNDI 名、ターゲット、接続のプロパティ（`jnosql.oracle.nosql.deployment` など）を確認できます。ここから新しく作ったり、変えたりすることもできます。
-- **Monitoring Tree**: 実行時の状態を確認できます。
+- **Configuration View Tree (Edit Tree でも OK) → Services → NoSQL System Resources**: REST で作った `personNoSqlResource` が一覧に出ます。選ぶと、プロバイダー名（`oracle-nosql`）、データベースの種類（`DOCUMENT`）、JNDI 名、ターゲット、接続のプロパティ（`jnosql.oracle.nosql.deployment` など）を確認できます。
+Edit Tree であれば、ここから新しく作ったり、変更したりすることもできます。
 
-<!-- TODO: スクリーンショットを貼る（Edit Tree の一覧／設定画面／Monitoring Tree） -->
-![image.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/544382/aff34ae5-d312-4d4a-86ef-ee72358c2853.png)
-
-
-Monitoring Tree で見える内容は、実行時の MBean（`NoSQLSystemResourceRuntime`）の値です。REST で取ると次のようになっていました（`MGMT_URL` は 8.3 で設定した REST 管理 API のベース URL です）。
-
-```sh
-curl -s -k -u admin:<パスワード> \
-  "$MGMT_URL/domainRuntime/serverRuntimes/AdminServer/noSQLServiceRuntime/noSQLSystemResourceRuntimes?links=none"
-```
-
-```json
-{
-    "name": "personNoSqlResource",
-    "state": "ACTIVE",
-    "providerName": "oracle-nosql",
-    "databaseType": "DOCUMENT",
-    "descriptorFileName": "nosql/personNoSqlResource-nosql.xml",
-    "activeRuntimeCount": 1,
-    "successfulRuntimeCreationCount": 1,
-    "failedRuntimeCreationCount": 0,
-    "runtimeCloseCount": 0,
-    "lastFailureMessage": null,
-    "lastFailureTime": 0
-}
-```
-
-`state` が `ACTIVE` で、接続の作成に1回成功し、失敗は0回です。接続の設定を間違えたときは、`failedRuntimeCreationCount` と `lastFailureMessage` を見ると原因の手がかりになります。
-
-:::note info
-実行時の MBean には JNDI 名がありません。JNDI 名を確かめるときは、Edit Tree（構成側）を見ます。
-:::
+    <!-- スクリーンショットを貼る -->
+    ![image.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/544382/78515674-69ef-4c98-bc07-bd35a6ecaf1a.png)
 
 ## 11. まとめ
 
