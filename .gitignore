@@ -1,0 +1,11 @@
+.*
+!.gitignore
+!.env.example
+
+envs
+domain.properties
+INSTRUCTIONS.md
+memo.md
+
+target
+

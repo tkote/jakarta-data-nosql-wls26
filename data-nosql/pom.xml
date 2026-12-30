@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Jakarta Data + Jakarta NoSQL + JAX-RS application for WebLogic Server 26.1.0.
+    Based on samples/server/examples/src/examples/javaee11/data-nosql.
+    All APIs are supplied by WebLogic Server at runtime (scope: provided).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>examples.jakartaee</groupId>
+    <artifactId>data-nosql</artifactId>
+    <version>1.0.0</version>
+    <packaging>war</packaging>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <data.api.version>1.0.1</data.api.version>
+        <nosql.api.version>1.0.1</nosql.api.version>
+        <jaxrs.api.version>4.0.0</jaxrs.api.version>
+        <cdi.api.version>4.1.0</cdi.api.version>
+    </properties>
+
+    <dependencies>
+        <!-- Jakarta Data: @Repository, CrudRepository -->
+        <dependency>
+            <groupId>jakarta.data</groupId>
+            <artifactId>jakarta.data-api</artifactId>
+            <version>${data.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Jakarta NoSQL: @Entity, @Id, @Column -->
+        <dependency>
+            <groupId>jakarta.nosql</groupId>
+            <artifactId>jakarta.nosql-api</artifactId>
+            <version>${nosql.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- JAX-RS (Jakarta RESTful Web Services) -->
+        <dependency>
+            <groupId>jakarta.ws.rs</groupId>
+            <artifactId>jakarta.ws.rs-api</artifactId>
+            <version>${jaxrs.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- CDI: @Inject, @RequestScoped (repository injection) -->
+        <dependency>
+            <groupId>jakarta.enterprise</groupId>
+            <artifactId>jakarta.enterprise.cdi-api</artifactId>
+            <version>${cdi.api.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>data-nosql</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.4.0</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
