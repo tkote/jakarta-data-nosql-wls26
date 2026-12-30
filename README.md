@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS person_catalog (id STRING, entity STRING, content JSO
 oci nosql table create --auth instance_principal --region ap-tokyo-1 \
   --compartment-id <コンパートメントの OCID> --name person_catalog \
   --ddl-statement "CREATE TABLE IF NOT EXISTS person_catalog (id STRING, entity STRING, content JSON, PRIMARY KEY (id))" \
-  --table-limits '{"maxReadUnits":50,"maxWriteUnits":50,"maxStorageInGBs":1,"capacityMode":"PROVISIONED"}' \
+  --table-limits '{"capacityMode":"ON_DEMAND","maxStorageInGBs":1,"maxReadUnits":0,"maxWriteUnits":0}' \
   --wait-for-state SUCCEEDED
 ```
 
@@ -149,7 +149,7 @@ OCI NoSQL Database      person_catalog
 ## 注意
 
 - `.env` と `weblogic/domain.properties` にはパスワードが入るので、コミットしないでください（`.gitignore` で除外しています）。
-- OCI NoSQL Database Cloud Service のテーブルは、PROVISIONED にすると課金されます。使い終わったら `oci nosql table delete` で削除してください。
+- テーブルは ON_DEMAND（読み書きした量とストレージに課金）で作ります。テーブルが無いまま NoSQL リソースを使うと、JNoSQL が PROVISIONED（確保した容量に時間課金）で作ってしまうので、先に作っておいてください。使い終わったら `oci nosql table delete` で削除してください。
 - 管理ポートの証明書はドメインのデモ CA が発行したものです。`nosql_resource.py` は `.env` の `WLS_INSECURE=true` で証明書を検証せずに接続します。検証する場合は `--ca-cert` を使います。
 
 ## 参考資料

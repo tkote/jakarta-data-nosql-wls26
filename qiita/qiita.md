@@ -156,7 +156,7 @@ CREATE TABLE if not exists %s (id STRING, entity STRING, content JSON, primary k
 | `entity` | エンティティ名（例: `Person`） |
 | `content` | エンティティのフィールドを JSON にしたもの |
 
-プロバイダーは起動時に `CREATE TABLE IF NOT EXISTS` を実行するので、テーブルを自動で作らせることもできます。今回は容量を自分で決めるために、OCI CLI で先に作りました。先に作る場合も、**この形で作る必要があります**。
+プロバイダーは起動時に `CREATE TABLE IF NOT EXISTS` を実行するので、テーブルを自動で作らせることもできます。ただし、プロバイダーが作るテーブルは PROVISIONED（読み書きの容量を確保して時間課金）になります。今回は使った分だけ課金される **ON_DEMAND** にしたかったので、OCI CLI で先に作りました。先に作る場合も、**この形で作る必要があります**。
 
 ### 5.2 OCI CLI でテーブルを作る
 
@@ -167,7 +167,7 @@ oci nosql table create --auth instance_principal --region ap-tokyo-1 \
   --compartment-id <コンパートメントの OCID> \
   --name person_catalog \
   --ddl-statement "CREATE TABLE IF NOT EXISTS person_catalog (id STRING, entity STRING, content JSON, PRIMARY KEY (id))" \
-  --table-limits '{"maxReadUnits":50,"maxWriteUnits":50,"maxStorageInGBs":1,"capacityMode":"PROVISIONED"}' \
+  --table-limits '{"capacityMode":"ON_DEMAND","maxStorageInGBs":1,"maxReadUnits":0,"maxWriteUnits":0}' \
   --wait-for-state SUCCEEDED
 ```
 
@@ -177,7 +177,7 @@ oci nosql table get --auth instance_principal --region ap-tokyo-1 \
 ```
 
 :::note warn
-プロビジョニングの容量で作ったテーブルは、置いておくだけで課金されます。試し終わったら `oci nosql table delete` で削除してください。
+ON_DEMAND のテーブルは、読み書きした量とストレージに課金されます。PROVISIONED で作ると、読み書きしなくても確保した容量に時間課金されます（書き込み 50・読み取り 50 ユニットで月 $6〜7 ほど）。試し終わったら `oci nosql table delete` で削除してください。
 :::
 
 ## 6. WebLogic Server の NoSQL リソースを構成する
@@ -205,7 +205,7 @@ oci nosql table get --auth instance_principal --region ap-tokyo-1 \
 | `jnosql.oracle.nosql.deployment` | `CLOUD_INSTANCE_PRINCIPAL` |
 | `jnosql.oracle.nosql.host` | `ap-tokyo-1`（リージョン ID でよい。ドライバーがエンドポイントに変換する） |
 | `jnosql.oracle.nosql.compartment` | `<コンパートメントの OCID>` |
-| `jnosql.oracle.nosql.table.read.limit` / `write.limit` / `storage.gb` | `50` / `50` / `1`（起動時の `CREATE TABLE IF NOT EXISTS` 用。作ったテーブルと同じ値） |
+| `jnosql.oracle.nosql.table.read.limit` / `write.limit` / `storage.gb` | `50` / `50` / `1`（テーブルが無いときにプロバイダーが PROVISIONED で作るための値） |
 
 パスワードなどは、`value` の代わりに `encryptedValue` で送ると暗号化して保存されます。
 
